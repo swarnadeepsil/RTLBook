@@ -1,0 +1,13 @@
+[project]
+name = "rtlbook-backend"
+version = "0.1.0"
+description = "RTLBook FastAPI backend"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+# TestbenchCellSchema is a real schema class (not a pytest test class) that
+# happens to start with "Test" to mirror the frontend's TestbenchCell type
+# naming. Silence the resulting harmless collection warning rather than
+# renaming the schema to something less consistent with the TS side.
+filterwarnings = ["ignore::pytest.PytestCollectionWarning"]

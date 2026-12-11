@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-17_apb_peripheral",
+    "name": "Simple APB Peripheral",
+    "createdAt": "2026-09-11T03:33:07.870787+00:00",
+    "updatedAt": "2026-09-11T03:33:07.870787+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# Simple APB Peripheral\n\n## Overview\nA minimal APB (Advanced Peripheral Bus) slave: 4 addressable 8-bit\nregisters, selected by `PADDR[3:2]`. This is a \"zero wait-state\" slave\n(`PREADY` is tied high), which is the simplest legal APB slave.\n\n## APB transaction shape\nEvery APB transfer has two phases, each one clock cycle:\n1. **SETUP**: `PSEL = 1`, `PENABLE = 0`, address/data/`PWRITE` valid.\n2. **ACCESS**: `PSEL = 1`, `PENABLE = 1` (same cycle's address/data held).\n\nA **write** happens when `PSEL && PENABLE && PWRITE` during the ACCESS\nphase. A **read** just needs `PSEL` asserted - `PRDATA` is always driven\ncombinationally from the currently-addressed register.\n\n## Try it\nThe testbench writes distinct values to all 4 registers, then reads all 4\nback and checks they match - a basic register-file sanity check any real\nperipheral's register block should pass. Watch the waveform for the\nSETUP/ACCESS two-phase pattern on `PSEL`/`PENABLE`.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module apb_peripheral (\n    input  wire       PCLK,\n    input  wire       PRESETn,\n    input  wire       PSEL,\n    input  wire       PENABLE,\n    input  wire       PWRITE,\n    input  wire [3:0] PADDR,\n    input  wire [7:0] PWDATA,\n    output reg  [7:0] PRDATA,\n    output wire        PREADY\n);\n  reg [7:0] regs [0:3];\n  wire [1:0] reg_sel = PADDR[3:2];\n\n  assign PREADY = 1'b1; // zero wait-state slave\n\n  always @(posedge PCLK) begin\n    if (!PRESETn) begin\n      regs[0] <= 8'd0;\n      regs[1] <= 8'd0;\n      regs[2] <= 8'd0;\n      regs[3] <= 8'd0;\n    end else if (PSEL && PENABLE && PWRITE) begin\n      regs[reg_sel] <= PWDATA;\n    end\n  end\n\n  always @(*) begin\n    PRDATA = regs[reg_sel];\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg PCLK, PRESETn;\n  reg PSEL, PENABLE, PWRITE;\n  reg [3:0] PADDR;\n  reg [7:0] PWDATA;\n  wire [7:0] PRDATA;\n  wire PREADY;\n  integer i;\n  reg [7:0] test_values [0:3];\n  reg [7:0] readback;\n\n  apb_peripheral dut (.PCLK(PCLK), .PRESETn(PRESETn), .PSEL(PSEL), .PENABLE(PENABLE),\n                       .PWRITE(PWRITE), .PADDR(PADDR), .PWDATA(PWDATA),\n                       .PRDATA(PRDATA), .PREADY(PREADY));\n\n  always #5 PCLK = ~PCLK;\n\n  task apb_write(input [3:0] addr, input [7:0] data);\n    begin\n      // SETUP phase\n      PSEL = 1'b1; PENABLE = 1'b0; PWRITE = 1'b1; PADDR = addr; PWDATA = data;\n      @(posedge PCLK);\n      // ACCESS phase\n      PENABLE = 1'b1;\n      @(posedge PCLK);\n      PSEL = 1'b0; PENABLE = 1'b0; PWRITE = 1'b0;\n    end\n  endtask\n\n  task apb_read(input [3:0] addr, output [7:0] data);\n    begin\n      PSEL = 1'b1; PENABLE = 1'b0; PWRITE = 1'b0; PADDR = addr;\n      @(posedge PCLK);\n      PENABLE = 1'b1;\n      @(posedge PCLK);\n      data = PRDATA;\n      PSEL = 1'b0; PENABLE = 1'b0;\n    end\n  endtask\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    PCLK = 0; PRESETn = 0; PSEL = 0; PENABLE = 0; PWRITE = 0; PADDR = 0; PWDATA = 0;\n    @(posedge PCLK); #1;\n    PRESETn = 1;\n\n    test_values[0] = 8'h11;\n    test_values[1] = 8'h22;\n    test_values[2] = 8'h33;\n    test_values[3] = 8'h44;\n\n    for (i = 0; i < 4; i = i + 1) begin\n      apb_write(i << 2, test_values[i]);\n      $display(\"wrote reg[%0d] = 8'h%h\", i, test_values[i]);\n    end\n\n    for (i = 0; i < 4; i = i + 1) begin\n      apb_read(i << 2, readback);\n      $display(\"read  reg[%0d] = 8'h%h (expected 8'h%h)\", i, readback, test_values[i]);\n      if (readback !== test_values[i])\n        $display(\"MISMATCH at reg[%0d]: got 8'h%h expected 8'h%h\", i, readback, test_values[i]);\n    end\n\n    #10 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

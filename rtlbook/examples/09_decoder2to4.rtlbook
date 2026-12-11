@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-09_decoder2to4",
+    "name": "2-to-4 Decoder",
+    "createdAt": "2026-09-11T03:33:07.868127+00:00",
+    "updatedAt": "2026-09-11T03:33:07.868127+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# 2-to-4 Decoder\n\n## Overview\nActivates exactly one of four outputs based on a 2-bit input code, only\nwhen `en` (enable) is high. When disabled, all outputs are 0.\n\n## Truth table (en = 1)\n\n| in | out[3:0] |\n|----|----------|\n| 00 | 0001     |\n| 01 | 0010     |\n| 10 | 0100     |\n| 11 | 1000     |\n\nWhen `en = 0`, `out = 0000` regardless of `in`.\n\n## Try it\nThe testbench sweeps all 4 input codes with the decoder enabled, then\nchecks the disabled case. Look at the waveform - exactly one bit of `out`\nshould be high at a time (when enabled).\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module decoder2to4 (\n    input  wire [1:0] in,\n    input  wire       en,\n    output reg  [3:0] out\n);\n  always @(*) begin\n    if (!en) begin\n      out = 4'b0000;\n    end else begin\n      case (in)\n        2'b00: out = 4'b0001;\n        2'b01: out = 4'b0010;\n        2'b10: out = 4'b0100;\n        2'b11: out = 4'b1000;\n      endcase\n    end\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg [1:0] in;\n  reg en;\n  wire [3:0] out;\n  reg [3:0] expected;\n  integer i;\n\n  decoder2to4 dut (.in(in), .en(en), .out(out));\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    en = 1'b1;\n    for (i = 0; i < 4; i = i + 1) begin\n      in = i[1:0];\n      #1;\n      expected = 4'b0001 << in;\n      $display(\"en=%b in=%b -> out=%b\", en, in, out);\n      if (out !== expected) $display(\"MISMATCH at in=%b: got %b expected %b\", in, out, expected);\n    end\n\n    en = 1'b0; in = 2'b10; #1;\n    $display(\"en=%b in=%b -> out=%b (should be 0000)\", en, in, out);\n    if (out !== 4'b0000) $display(\"MISMATCH: disabled decoder should output 0000\");\n\n    #5 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

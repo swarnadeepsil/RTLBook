@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-15_uart_tx",
+    "name": "UART Transmitter",
+    "createdAt": "2026-09-11T03:33:07.870384+00:00",
+    "updatedAt": "2026-09-11T03:33:07.870384+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# UART Transmitter\n\n## Overview\nSends one byte serially on `tx`, framed the standard UART way: a start bit\n(0), 8 data bits **LSB first**, then a stop bit (1). `tx` idles high.\n\n**Note on timing**: real UARTs hold each bit for many clock cycles (e.g.\n~868 cycles at 100 MHz / 115200 baud). Simulating that many cycles for a\nteaching example would be slow to read in a waveform, so this design uses\n`CLKS_PER_BIT = 4` - a deliberately tiny, fast divisor for simulation\nclarity. The framing/shifting logic is identical to a real UART; only the\nbit-time constant would change for real hardware.\n\n## Behavior\n1. Idle: `tx = 1`, `tx_busy = 0`.\n2. `tx_start` pulses high with `data_in` valid: latches the byte, `tx_busy` goes high.\n3. Sends start bit (0) for `CLKS_PER_BIT` cycles.\n4. Sends 8 data bits, LSB first, each held for `CLKS_PER_BIT` cycles.\n5. Sends stop bit (1) for `CLKS_PER_BIT` cycles, then returns to idle.\n\n## Try it\nThe testbench transmits the byte `8'b1010_0110` and prints each bit as it\nappears on `tx`. Open the waveform and you should be able to visually read\noff: start(0), then 0,1,1,0,0,1,0,1 (LSB first), then stop(1).\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module uart_tx (\n    input  wire       clk,\n    input  wire       rst,\n    input  wire       tx_start,\n    input  wire [7:0] data_in,\n    output reg        tx,\n    output reg        tx_busy\n);\n  localparam CLKS_PER_BIT = 4;\n  localparam IDLE = 2'd0, START = 2'd1, DATA = 2'd2, STOP = 2'd3;\n\n  reg [1:0] state;\n  reg [7:0] shift_reg;\n  reg [2:0] bit_index;\n  reg [3:0] clk_count;\n\n  always @(posedge clk) begin\n    if (rst) begin\n      state     <= IDLE;\n      tx        <= 1'b1;\n      tx_busy   <= 1'b0;\n      clk_count <= 4'd0;\n      bit_index <= 3'd0;\n    end else begin\n      case (state)\n        IDLE: begin\n          tx <= 1'b1;\n          if (tx_start) begin\n            shift_reg <= data_in;\n            tx_busy   <= 1'b1;\n            clk_count <= 4'd0;\n            state     <= START;\n          end else begin\n            tx_busy <= 1'b0;\n          end\n        end\n\n        START: begin\n          tx <= 1'b0;\n          if (clk_count == CLKS_PER_BIT - 1) begin\n            clk_count <= 4'd0;\n            bit_index <= 3'd0;\n            state     <= DATA;\n          end else begin\n            clk_count <= clk_count + 4'd1;\n          end\n        end\n\n        DATA: begin\n          tx <= shift_reg[bit_index];\n          if (clk_count == CLKS_PER_BIT - 1) begin\n            clk_count <= 4'd0;\n            if (bit_index == 3'd7) begin\n              state <= STOP;\n            end else begin\n              bit_index <= bit_index + 3'd1;\n            end\n          end else begin\n            clk_count <= clk_count + 4'd1;\n          end\n        end\n\n        STOP: begin\n          tx <= 1'b1;\n          if (clk_count == CLKS_PER_BIT - 1) begin\n            clk_count <= 4'd0;\n            tx_busy   <= 1'b0;\n            state     <= IDLE;\n          end else begin\n            clk_count <= clk_count + 4'd1;\n          end\n        end\n\n        default: state <= IDLE;\n      endcase\n    end\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg clk, rst, tx_start;\n  reg [7:0] data_in;\n  wire tx, tx_busy;\n  reg last_tx;\n\n  uart_tx dut (.clk(clk), .rst(rst), .tx_start(tx_start), .data_in(data_in),\n               .tx(tx), .tx_busy(tx_busy));\n\n  always #5 clk = ~clk;\n\n  always @(posedge clk) begin\n    if (tx !== last_tx) begin\n      $display(\"t=%0t tx changed to %b\", $time, tx);\n      last_tx = tx;\n    end\n  end\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    clk = 0; rst = 1; tx_start = 0; data_in = 8'd0;\n    @(posedge clk); #1;\n    last_tx = tx;\n    rst = 0;\n\n    data_in = 8'b1010_0110; // will appear on tx LSB-first: 0,1,1,0,0,1,0,1\n    tx_start = 1;\n    @(posedge clk); #1;\n    tx_start = 0;\n\n    $display(\"Transmitting 8'b1010_0110 (LSB first order: 0,1,1,0,0,1,0,1)\");\n\n    // wait for the whole frame: start + 8 data + stop bits, each 4 clocks,\n    // plus margin\n    repeat (50) @(posedge clk);\n\n    $display(\"tx_busy at end = %b (should be 0 - transmission complete)\", tx_busy);\n    if (tx_busy !== 1'b0) $display(\"MISMATCH: transmission should have completed\");\n\n    #10 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

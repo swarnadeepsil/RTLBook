@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-07_alu4",
+    "name": "4-bit ALU",
+    "createdAt": "2026-09-11T03:33:07.867553+00:00",
+    "updatedAt": "2026-09-11T03:33:07.867553+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# 4-bit ALU\n\n## Overview\nA simple Arithmetic Logic Unit: picks one of five operations based on a\n3-bit opcode and applies it to two 4-bit inputs.\n\n## Opcode table\n\n| opcode | operation      |\n|--------|----------------|\n| 000    | `result = a + b` |\n| 001    | `result = a - b` |\n| 010    | `result = a & b` |\n| 011    | `result = a \\| b` |\n| 100    | `result = a ^ b` |\n\n`zero` is 1 whenever `result == 0`. `carry` is only meaningful for\nadd/subtract (it's the arithmetic carry/borrow out).\n\n## Try it\nThe testbench runs one case per opcode and self-checks the ADD/AND/OR/XOR\nresults (SUB is left for you to verify by eye against the opcode table,\nsince two's-complement borrow semantics are a good exercise to reason\nthrough manually). Check the waveform to see `result` change as `opcode`\nchanges.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module alu4 (\n    input  wire [3:0] a,\n    input  wire [3:0] b,\n    input  wire [2:0] opcode,\n    output reg  [3:0] result,\n    output wire        zero,\n    output reg          carry\n);\n  assign zero = (result == 4'd0);\n\n  always @(*) begin\n    carry = 1'b0;\n    case (opcode)\n      3'b000: {carry, result} = a + b;\n      3'b001: {carry, result} = a - b;\n      3'b010: begin result = a & b; carry = 1'b0; end\n      3'b011: begin result = a | b; carry = 1'b0; end\n      3'b100: begin result = a ^ b; carry = 1'b0; end\n      default: begin result = 4'd0; carry = 1'b0; end\n    endcase\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg [3:0] a, b;\n  reg [2:0] opcode;\n  wire [3:0] result;\n  wire zero, carry;\n\n  alu4 dut (.a(a), .b(b), .opcode(opcode), .result(result), .zero(zero), .carry(carry));\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    a = 4'd5; b = 4'd3;\n\n    opcode = 3'b000; #1; $display(\"ADD: a=%0d b=%0d -> result=%0d carry=%b\", a, b, result, carry);\n    if (result !== ((a + b) & 4'hF)) $display(\"MISMATCH on ADD\");\n\n    opcode = 3'b001; #1; $display(\"SUB: a=%0d b=%0d -> result=%0d carry=%b\", a, b, result, carry);\n\n    opcode = 3'b010; #1; $display(\"AND: a=%0d b=%0d -> result=%0d\", a, b, result);\n    if (result !== (a & b)) $display(\"MISMATCH on AND\");\n\n    opcode = 3'b011; #1; $display(\"OR : a=%0d b=%0d -> result=%0d\", a, b, result);\n    if (result !== (a | b)) $display(\"MISMATCH on OR\");\n\n    opcode = 3'b100; #1; $display(\"XOR: a=%0d b=%0d -> result=%0d\", a, b, result);\n    if (result !== (a ^ b)) $display(\"MISMATCH on XOR\");\n\n    a = 4'd0; b = 4'd0; opcode = 3'b000; #1;\n    $display(\"ZERO check: a=%0d b=%0d -> result=%0d zero=%b\", a, b, result, zero);\n    if (zero !== 1'b1) $display(\"MISMATCH: zero flag should be set\");\n\n    #5 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-05_full_adder",
+    "name": "Full Adder",
+    "createdAt": "2026-09-11T03:33:07.866399+00:00",
+    "updatedAt": "2026-09-11T03:33:07.866399+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# Full Adder\n\n## Overview\nAdds two 1-bit numbers **plus a carry-in**, producing `sum` and `cout`.\nFull adders chain together to build multi-bit adders - see the 4-bit\nRipple Carry Adder example, which instantiates this exact module four\ntimes.\n\n## Truth table\n\n| a | b | cin | sum | cout |\n|---|---|-----|-----|------|\n| 0 | 0 |  0  |  0  |  0   |\n| 0 | 0 |  1  |  1  |  0   |\n| 0 | 1 |  0  |  1  |  0   |\n| 0 | 1 |  1  |  0  |  1   |\n| 1 | 0 |  0  |  1  |  0   |\n| 1 | 0 |  1  |  0  |  1   |\n| 1 | 1 |  0  |  0  |  1   |\n| 1 | 1 |  1  |  1  |  1   |\n\n## Try it\nThe testbench exhaustively tests all 8 input combinations and self-checks\nagainst a reference expression. Watch for any `MISMATCH` lines, then look\nat the waveform.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module full_adder (\n    input  wire a,\n    input  wire b,\n    input  wire cin,\n    output wire sum,\n    output wire cout\n);\n  assign sum  = a ^ b ^ cin;\n  assign cout = (a & b) | (b & cin) | (a & cin);\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg a, b, cin;\n  wire sum, cout;\n  reg [1:0] expected;\n  integer i;\n\n  full_adder dut (.a(a), .b(b), .cin(cin), .sum(sum), .cout(cout));\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    for (i = 0; i < 8; i = i + 1) begin\n      {a, b, cin} = i[2:0];\n      #1;\n      expected = a + b + cin; // full 2-bit sum: {cout, sum}\n      $display(\"a=%b b=%b cin=%b -> sum=%b cout=%b\", a, b, cin, sum, cout);\n      if ({cout, sum} !== expected)\n        $display(\"MISMATCH at a=%b b=%b cin=%b: got {cout,sum}=%b, expected %b\",\n                  a, b, cin, {cout, sum}, expected);\n    end\n\n    #5 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-04_half_adder",
+    "name": "Half Adder",
+    "createdAt": "2026-09-11T03:33:07.866071+00:00",
+    "updatedAt": "2026-09-11T03:33:07.866071+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# Half Adder\n\n## Overview\nAdds two 1-bit numbers, producing a `sum` and a `cout` (carry-out). It's\ncalled \"half\" because it has no carry-**in** - see the Full Adder example\nfor the version that chains together.\n\n`sum = a XOR b`, `cout = a AND b`.\n\n## Truth table\n\n| a | b | sum | cout |\n|---|---|-----|------|\n| 0 | 0 |  0  |  0   |\n| 0 | 1 |  1  |  0   |\n| 1 | 0 |  1  |  0   |\n| 1 | 1 |  0  |  1   |\n\n## Try it\nThe testbench self-checks every combination against a reference expression\ncomputed independently in the testbench, and prints `MISMATCH` if the DUT\never disagrees - so a clean run with no `MISMATCH` lines is itself a useful\nsignal. Then look at the waveform.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module half_adder (\n    input  wire a,\n    input  wire b,\n    output wire sum,\n    output wire cout\n);\n  assign sum  = a ^ b;\n  assign cout = a & b;\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg a, b;\n  wire sum, cout;\n  reg exp_sum, exp_cout;\n  integer i;\n\n  half_adder dut (.a(a), .b(b), .sum(sum), .cout(cout));\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    for (i = 0; i < 4; i = i + 1) begin\n      {a, b} = i[1:0];\n      #1;\n      exp_sum  = a ^ b;\n      exp_cout = a & b;\n      $display(\"a=%b b=%b -> sum=%b cout=%b\", a, b, sum, cout);\n      if (sum !== exp_sum || cout !== exp_cout)\n        $display(\"MISMATCH at a=%b b=%b: got sum=%b cout=%b, expected sum=%b cout=%b\",\n                  a, b, sum, cout, exp_sum, exp_cout);\n    end\n\n    #5 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+/* Tailwind v4 defaults `dark:` to the OS prefers-color-scheme media
+   query. Redefining it here makes it respond to a `.dark` class on
+   <html> instead, so the in-app theme toggle (state/themeStore.ts)
+   actually controls it rather than just following the OS. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+}

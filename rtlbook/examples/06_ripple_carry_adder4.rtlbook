@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-06_ripple_carry_adder4",
+    "name": "4-bit Ripple Carry Adder",
+    "createdAt": "2026-09-11T03:33:07.866525+00:00",
+    "updatedAt": "2026-09-11T03:33:07.866525+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# 4-bit Ripple Carry Adder\n\n## Overview\nChains four Full Adders together, with each stage's `cout` feeding the next\nstage's `cin` (\"rippling\" the carry through). This is the classic way to\nbuild a wide adder out of 1-bit building blocks. The Design section below\ndefines **two** modules - `full_adder` (the building block) and\n`ripple_carry_adder4` (the actual DUT, which instantiates `full_adder` four\ntimes) - both in one cell, which RTLBook fully supports.\n\n## Behavior\n`{cout, sum[3:0]} = a[3:0] + b[3:0] + cin`\n\n## Try it\nThe testbench runs a mix of edge cases (0+0, max+max, values that force a\ncarry chain) and self-checks against Verilog's own `+` operator. Watch for\n`MISMATCH`, then look at the waveform to see the carry propagate.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module full_adder (\n    input  wire a,\n    input  wire b,\n    input  wire cin,\n    output wire sum,\n    output wire cout\n);\n  assign sum  = a ^ b ^ cin;\n  assign cout = (a & b) | (b & cin) | (a & cin);\nendmodule\n\nmodule ripple_carry_adder4 (\n    input  wire [3:0] a,\n    input  wire [3:0] b,\n    input  wire       cin,\n    output wire [3:0] sum,\n    output wire        cout\n);\n  wire c1, c2, c3;\n\n  full_adder fa0 (.a(a[0]), .b(b[0]), .cin(cin), .sum(sum[0]), .cout(c1));\n  full_adder fa1 (.a(a[1]), .b(b[1]), .cin(c1),  .sum(sum[1]), .cout(c2));\n  full_adder fa2 (.a(a[2]), .b(b[2]), .cin(c2),  .sum(sum[2]), .cout(c3));\n  full_adder fa3 (.a(a[3]), .b(b[3]), .cin(c3),  .sum(sum[3]), .cout(cout));\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg [3:0] a, b;\n  reg cin;\n  wire [3:0] sum;\n  wire cout;\n  reg [4:0] expected;\n\n  ripple_carry_adder4 dut (.a(a), .b(b), .cin(cin), .sum(sum), .cout(cout));\n\n  task run_case(input [3:0] ta, input [3:0] tb, input tcin);\n    begin\n      a = ta; b = tb; cin = tcin;\n      #1;\n      expected = ta + tb + tcin;\n      $display(\"a=%0d b=%0d cin=%b -> sum=%0d cout=%b\", a, b, cin, sum, cout);\n      if ({cout, sum} !== expected)\n        $display(\"MISMATCH: a=%0d b=%0d cin=%b got {cout,sum}=%0d expected %0d\",\n                  a, b, cin, {cout, sum}, expected);\n    end\n  endtask\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    run_case(4'd0, 4'd0, 1'b0);\n    run_case(4'd3, 4'd7, 1'b0);\n    run_case(4'd15, 4'd1, 1'b0);   // forces full carry ripple\n    run_case(4'd15, 4'd15, 1'b1);  // max + max + carry-in\n    run_case(4'd8, 4'd8, 1'b0);\n\n    #5 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

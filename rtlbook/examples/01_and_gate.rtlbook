@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-01_and_gate",
+    "name": "AND Gate",
+    "createdAt": "2026-09-11T03:33:07.864834+00:00",
+    "updatedAt": "2026-09-11T03:33:07.864834+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# AND Gate\n\n## Overview\nThe simplest possible combinational circuit: a 2-input AND gate. Output `y` is\n1 only when **both** inputs are 1.\n\n## Truth table\n\n| a | b | y |\n|---|---|---|\n| 0 | 0 | 0 |\n| 0 | 1 | 0 |\n| 1 | 0 | 0 |\n| 1 | 1 | 1 |\n\n## Try it\nClick **Run** to compile and simulate. The testbench exercises all 4 input\ncombinations and prints each one; check them against the truth table above.\nOpen **Signal Values** or the **Waveform** panel afterward to see `a`, `b`,\nand `y` over time.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module and_gate (\n    input  wire a,\n    input  wire b,\n    output wire y\n);\n  assign y = a & b;\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg a, b;\n  wire y;\n\n  and_gate dut (.a(a), .b(b), .y(y));\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    a = 0; b = 0; #1; $display(\"a=%b b=%b -> y=%b\", a, b, y);\n    a = 0; b = 1; #1; $display(\"a=%b b=%b -> y=%b\", a, b, y);\n    a = 1; b = 0; #1; $display(\"a=%b b=%b -> y=%b\", a, b, y);\n    a = 1; b = 1; #1; $display(\"a=%b b=%b -> y=%b\", a, b, y);\n\n    #5 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

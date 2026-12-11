@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-14_fifo",
+    "name": "8-deep FIFO",
+    "createdAt": "2026-09-11T03:33:07.870049+00:00",
+    "updatedAt": "2026-09-11T03:33:07.870049+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# 8-deep, 4-bit-wide FIFO\n\n## Overview\nA synchronous First-In-First-Out queue: values written via `din`/`wr_en`\ncome back out via `dout`/`rd_en` in the same order. Uses the classic\nbinary-pointer technique: `wr_ptr`/`rd_ptr` are one bit **wider** than\nneeded to index the memory (3 bits for 8 slots + 1 extra bit), so\n`full` and `empty` can be told apart even though both happen when the\nlower bits of the two pointers are equal.\n\n- `empty`: `wr_ptr == rd_ptr` (all bits, including the extra one)\n- `full`: lower bits equal, but the extra bit differs (write pointer has\n  wrapped around exactly one more time than the read pointer)\n\n## Try it\nThe testbench fills the FIFO completely (checking `full` asserts at the\nright point), drains it completely (checking `empty` and that data comes\nback out in FIFO order), and confirms a write is ignored while full and a\nread is ignored while empty. The waveform is a good way to watch\n`wr_ptr`/`rd_ptr` advance independently.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module fifo (\n    input  wire       clk,\n    input  wire       rst,\n    input  wire       wr_en,\n    input  wire       rd_en,\n    input  wire [3:0] din,\n    output reg  [3:0] dout,\n    output wire        full,\n    output wire        empty\n);\n  reg [3:0] mem [0:7];\n  reg [3:0] wr_ptr, rd_ptr;\n\n  assign empty = (wr_ptr == rd_ptr);\n  assign full  = (wr_ptr[2:0] == rd_ptr[2:0]) && (wr_ptr[3] != rd_ptr[3]);\n\n  always @(posedge clk) begin\n    if (rst) begin\n      wr_ptr <= 4'd0;\n    end else if (wr_en && !full) begin\n      mem[wr_ptr[2:0]] <= din;\n      wr_ptr <= wr_ptr + 4'd1;\n    end\n  end\n\n  always @(posedge clk) begin\n    if (rst) begin\n      rd_ptr <= 4'd0;\n      dout   <= 4'd0;\n    end else if (rd_en && !empty) begin\n      dout   <= mem[rd_ptr[2:0]];\n      rd_ptr <= rd_ptr + 4'd1;\n    end\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg clk, rst, wr_en, rd_en;\n  reg [3:0] din;\n  wire [3:0] dout;\n  wire full, empty;\n  integer i;\n\n  fifo dut (.clk(clk), .rst(rst), .wr_en(wr_en), .rd_en(rd_en),\n            .din(din), .dout(dout), .full(full), .empty(empty));\n\n  always #5 clk = ~clk;\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    clk = 0; rst = 1; wr_en = 0; rd_en = 0; din = 0;\n    @(posedge clk); #1;\n    if (empty !== 1'b1) $display(\"MISMATCH: FIFO should start empty\");\n    rst = 0;\n\n    // Fill it completely: write 0,1,2,...,7\n    for (i = 0; i < 8; i = i + 1) begin\n      wr_en = 1; din = i[3:0];\n      @(posedge clk); #1;\n      $display(\"wrote %0d -> full=%b empty=%b\", din, full, empty);\n    end\n    wr_en = 0;\n    if (full !== 1'b1) $display(\"MISMATCH: FIFO should be full after 8 writes\");\n\n    // Attempt a write while full - must be ignored\n    din = 4'hF; wr_en = 1;\n    @(posedge clk); #1;\n    wr_en = 0;\n    $display(\"attempted write while full -> full=%b (should still be 1)\", full);\n\n    // Drain it completely, expect 0,1,2,...,7 back in order\n    for (i = 0; i < 8; i = i + 1) begin\n      rd_en = 1;\n      @(posedge clk); #1;\n      $display(\"read -> dout=%0d (expected %0d), empty=%b\", dout, i, empty);\n      if (dout !== i[3:0]) $display(\"MISMATCH: expected dout=%0d got %0d\", i, dout);\n    end\n    rd_en = 0;\n    if (empty !== 1'b1) $display(\"MISMATCH: FIFO should be empty after draining\");\n\n    // Attempt a read while empty - dout must not change\n    rd_en = 1;\n    @(posedge clk); #1;\n    rd_en = 0;\n    $display(\"attempted read while empty -> dout=%0d (should be unchanged: 7)\", dout);\n    if (dout !== 4'd7) $display(\"MISMATCH: dout changed on a read-while-empty\");\n\n    #10 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-13_counter4",
+    "name": "4-bit Up Counter",
+    "createdAt": "2026-09-11T03:33:07.869750+00:00",
+    "updatedAt": "2026-09-11T03:33:07.869750+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# 4-bit Up Counter\n\n## Overview\nCounts up by 1 on every clock edge while `en` is high, wrapping from 15\nback to 0. Synchronous reset clears it to 0.\n\n## Behavior\n- `rst` high: `count <= 0` on the next edge.\n- `rst` low, `en` high: `count <= count + 1` on the next edge (wraps at 15).\n- `rst` low, `en` low: `count` holds.\n\n## Try it\nThe testbench resets, counts for several cycles, pauses with `en` low, then\nresumes - and separately demonstrates the wrap-around from 15 to 0. The\nwaveform is the most natural way to see this one: it should look like a\nclassic staircase, flat during the pause, wrapping back to 0 at the top.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module counter4 (\n    input  wire       clk,\n    input  wire       rst,\n    input  wire       en,\n    output reg  [3:0] count\n);\n  always @(posedge clk) begin\n    if (rst)     count <= 4'd0;\n    else if (en) count <= count + 4'd1;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg clk, rst, en;\n  wire [3:0] count;\n  integer i;\n\n  counter4 dut (.clk(clk), .rst(rst), .en(en), .count(count));\n\n  always #5 clk = ~clk;\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    clk = 0; rst = 1; en = 0;\n    @(posedge clk); #1; $display(\"t=%0t rst -> count=%0d\", $time, count);\n    if (count !== 4'd0) $display(\"MISMATCH: reset should give count=0\");\n\n    rst = 0; en = 1;\n    for (i = 0; i < 4; i = i + 1) begin\n      @(posedge clk); #1; $display(\"t=%0t counting -> count=%0d\", $time, count);\n    end\n    if (count !== 4'd4) $display(\"MISMATCH: expected count=4 after 4 enabled cycles\");\n\n    en = 0;\n    @(posedge clk); #1; $display(\"t=%0t paused (en=0) -> count=%0d (should still be 4)\", $time, count);\n    if (count !== 4'd4) $display(\"MISMATCH: count changed while en was low\");\n\n    en = 1;\n    // run it up to and past the wraparound at 15\n    for (i = 0; i < 12; i = i + 1) begin\n      @(posedge clk); #1;\n    end\n    $display(\"t=%0t after wraparound -> count=%0d (should be 0: 4+12=16 wraps to 0)\", $time, count);\n    if (count !== 4'd0) $display(\"MISMATCH: expected wraparound to count=0\");\n\n    #10 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-12_register4",
+    "name": "4-bit Register with Enable",
+    "createdAt": "2026-09-11T03:33:07.869182+00:00",
+    "updatedAt": "2026-09-11T03:33:07.869182+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# 4-bit Register with Enable\n\n## Overview\nA 4-bit wide version of the D flip-flop, with an `en` (enable) input: the\nregister only updates on a clock edge when `en` is high. When `en` is low,\n`q` holds its previous value even though the clock keeps ticking - this is\nthe basic building block of things like accumulators and pipeline\nregisters.\n\n## Behavior\n- Synchronous reset: `rst` clears `q` to 0 on the next clock edge.\n- When `rst` is low and `en` is high: `q <= d` on the clock edge.\n- When `rst` is low and `en` is low: `q` does not change.\n\n## Try it\nThe testbench loads a value, then tries to load a *different* value with\n`en` low (which should be ignored), then re-enables and loads it for real.\nWatch `q` in the waveform to confirm it only changes on the enabled edges.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module register4 (\n    input  wire       clk,\n    input  wire       rst,\n    input  wire       en,\n    input  wire [3:0] d,\n    output reg  [3:0] q\n);\n  always @(posedge clk) begin\n    if (rst)      q <= 4'd0;\n    else if (en)  q <= d;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg clk, rst, en;\n  reg [3:0] d;\n  wire [3:0] q;\n\n  register4 dut (.clk(clk), .rst(rst), .en(en), .d(d), .q(q));\n\n  always #5 clk = ~clk;\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    clk = 0; rst = 1; en = 0; d = 4'd0;\n    @(posedge clk); #1; $display(\"t=%0t rst=%b en=%b d=%0d -> q=%0d\", $time, rst, en, d, q);\n\n    rst = 0; en = 1; d = 4'd10;\n    @(posedge clk); #1; $display(\"t=%0t en=%b d=%0d -> q=%0d (should be 10)\", $time, en, d, q);\n    if (q !== 4'd10) $display(\"MISMATCH: expected q=10\");\n\n    en = 0; d = 4'd3; // enable is low - this load must be ignored\n    @(posedge clk); #1; $display(\"t=%0t en=%b d=%0d -> q=%0d (should STILL be 10)\", $time, en, d, q);\n    if (q !== 4'd10) $display(\"MISMATCH: q changed while en was low\");\n\n    en = 1; d = 4'd3;\n    @(posedge clk); #1; $display(\"t=%0t en=%b d=%0d -> q=%0d (should now be 3)\", $time, en, d, q);\n    if (q !== 4'd3) $display(\"MISMATCH: expected q=3\");\n\n    #10 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

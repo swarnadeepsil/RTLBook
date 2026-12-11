@@ -1,0 +1,55 @@
+﻿# Node.js
+**/node_modules/
+**/dist/
+**/build/
+**/.vite/
+**/.next/
+**/coverage/
+
+# Python environments
+**/venv/
+**/.venv/
+
+# Python cache
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# RTLBook runtime-generated data
+rtlbook/backend/data/
+
+# Simulation outputs
+*.vcd
+*.fst
+*.lxt
+*.lxt2
+*.wlf
+*.out
+
+# Compiled files
+*.exe
+*.dll
+*.so
+*.pyd
+*.o
+*.a
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db

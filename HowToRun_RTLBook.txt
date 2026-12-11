@@ -1,0 +1,37 @@
+POWER SHELL 1
+────────────────────────────────
+cd G:\SwarnaProject\RTLBook-final\rtlbook\backend
+.\venv\Scripts\Activate.ps1
+uvicorn app.main:app --reload --port 8000
+
+
+POWER SHELL 2
+────────────────────────────────
+cd G:\SwarnaProject\RTLBook-final\rtlbook\frontend
+npm run dev
+
+# OPEN IN BROWSER
+http://localhost:5173
+
+
+
+
+
+
+
+# FIRST-TIME SETUP
+
+# Go inside rtlbook directory
+cd "\rtlbook"
+
+# Allow PowerShell scripts for your user
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+
+# Run the setup script
+.\SETUP-WINDOWS.ps1
+
+# If PowerShell says the script is blocked
+powershell -ExecutionPolicy Bypass -File ".\SETUP-WINDOWS.ps1"
+
+
+# Copy and Keep the "How To Run" Block to open RTLBook later with ease

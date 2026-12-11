@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-08_mux4to1",
+    "name": "4-to-1 Multiplexer",
+    "createdAt": "2026-09-11T03:33:07.867861+00:00",
+    "updatedAt": "2026-09-11T03:33:07.867861+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# 4-to-1 Multiplexer\n\n## Overview\nSelects one of four 1-bit inputs based on a 2-bit select line.\n\n## Truth table\n\n| sel | y      |\n|-----|--------|\n| 00  | in0    |\n| 01  | in1    |\n| 10  | in2    |\n| 11  | in3    |\n\n## Try it\nThe testbench sets a distinct value on each input and sweeps `sel` through\nall four values, self-checking that the right input gets selected. Watch\nthe waveform: `y` should track whichever `inN` is currently selected.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module mux4to1 (\n    input  wire in0,\n    input  wire in1,\n    input  wire in2,\n    input  wire in3,\n    input  wire [1:0] sel,\n    output reg  y\n);\n  always @(*) begin\n    case (sel)\n      2'b00: y = in0;\n      2'b01: y = in1;\n      2'b10: y = in2;\n      2'b11: y = in3;\n    endcase\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg in0, in1, in2, in3;\n  reg [1:0] sel;\n  wire y;\n  reg expected;\n\n  mux4to1 dut (.in0(in0), .in1(in1), .in2(in2), .in3(in3), .sel(sel), .y(y));\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    in0 = 1'b0; in1 = 1'b1; in2 = 1'b1; in3 = 1'b0;\n\n    sel = 2'b00; #1; expected = in0; $display(\"sel=%b -> y=%b (expected %b)\", sel, y, expected);\n    if (y !== expected) $display(\"MISMATCH at sel=%b\", sel);\n\n    sel = 2'b01; #1; expected = in1; $display(\"sel=%b -> y=%b (expected %b)\", sel, y, expected);\n    if (y !== expected) $display(\"MISMATCH at sel=%b\", sel);\n\n    sel = 2'b10; #1; expected = in2; $display(\"sel=%b -> y=%b (expected %b)\", sel, y, expected);\n    if (y !== expected) $display(\"MISMATCH at sel=%b\", sel);\n\n    sel = 2'b11; #1; expected = in3; $display(\"sel=%b -> y=%b (expected %b)\", sel, y, expected);\n    if (y !== expected) $display(\"MISMATCH at sel=%b\", sel);\n\n    #5 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

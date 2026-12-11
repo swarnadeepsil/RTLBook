@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-10_priority_encoder4to2",
+    "name": "4-to-2 Priority Encoder",
+    "createdAt": "2026-09-11T03:33:07.868384+00:00",
+    "updatedAt": "2026-09-11T03:33:07.868384+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# 4-to-2 Priority Encoder\n\n## Overview\nThe inverse of a decoder: given up to 4 request lines, outputs the index of\nthe **highest-priority** (highest-numbered) active one. `valid` is 1 if any\ninput is set at all.\n\n## Truth table\n\n| in[3:0] | out | valid |\n|---------|-----|-------|\n| 0000    | 00  | 0     |\n| ---1    | 00  | 1     |\n| --1-    | 01  | 1     |\n| -1--    | 10  | 1     |\n| 1---    | 11  | 1     |\n\n(`-` means \"don't care\" - `in[3]` always wins if set, regardless of the\nother bits, and so on down the priority order.)\n\n## Try it\nThe testbench tries several patterns, including ones with multiple bits\nset at once, to demonstrate that the **highest** active bit always wins.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module priority_encoder4to2 (\n    input  wire [3:0] in,\n    output reg  [1:0] out,\n    output wire         valid\n);\n  assign valid = |in;\n\n  always @(*) begin\n    if (in[3])      out = 2'b11;\n    else if (in[2]) out = 2'b10;\n    else if (in[1]) out = 2'b01;\n    else if (in[0]) out = 2'b00;\n    else            out = 2'b00;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg [3:0] in;\n  wire [1:0] out;\n  wire valid;\n\n  priority_encoder4to2 dut (.in(in), .out(out), .valid(valid));\n\n  task check(input [3:0] tin, input [1:0] expected_out, input expected_valid);\n    begin\n      in = tin;\n      #1;\n      $display(\"in=%b -> out=%b valid=%b\", in, out, valid);\n      if (out !== expected_out || valid !== expected_valid)\n        $display(\"MISMATCH at in=%b: got out=%b valid=%b, expected out=%b valid=%b\",\n                  in, out, valid, expected_out, expected_valid);\n    end\n  endtask\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    check(4'b0000, 2'b00, 1'b0);\n    check(4'b0001, 2'b00, 1'b1);\n    check(4'b0010, 2'b01, 1'b1);\n    check(4'b0100, 2'b10, 1'b1);\n    check(4'b1000, 2'b11, 1'b1);\n    check(4'b1010, 2'b11, 1'b1); // bit 3 wins over bit 1\n    check(4'b0110, 2'b10, 1'b1); // bit 2 wins over bit 1\n\n    #5 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-02_or_gate",
+    "name": "OR Gate",
+    "createdAt": "2026-09-11T03:33:07.865646+00:00",
+    "updatedAt": "2026-09-11T03:33:07.865646+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# OR Gate\n\n## Overview\nA 2-input OR gate. Output `y` is 1 if **either** input is 1.\n\n## Truth table\n\n| a | b | y |\n|---|---|---|\n| 0 | 0 | 0 |\n| 0 | 1 | 1 |\n| 1 | 0 | 1 |\n| 1 | 1 | 1 |\n\n## Try it\nRun the simulation and compare the printed `a`/`b`/`y` lines against the\ntruth table above, then inspect the waveform.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module or_gate (\n    input  wire a,\n    input  wire b,\n    output wire y\n);\n  assign y = a | b;\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg a, b;\n  wire y;\n\n  or_gate dut (.a(a), .b(b), .y(y));\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    a = 0; b = 0; #1; $display(\"a=%b b=%b -> y=%b\", a, b, y);\n    a = 0; b = 1; #1; $display(\"a=%b b=%b -> y=%b\", a, b, y);\n    a = 1; b = 0; #1; $display(\"a=%b b=%b -> y=%b\", a, b, y);\n    a = 1; b = 1; #1; $display(\"a=%b b=%b -> y=%b\", a, b, y);\n\n    #5 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

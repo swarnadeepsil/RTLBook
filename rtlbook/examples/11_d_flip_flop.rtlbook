@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "metadata": {
+    "id": "example-11_d_flip_flop",
+    "name": "D Flip-Flop",
+    "createdAt": "2026-09-11T03:33:07.868762+00:00",
+    "updatedAt": "2026-09-11T03:33:07.868762+00:00"
+  },
+  "cells": [
+    {
+      "id": "md1",
+      "type": "markdown",
+      "content": "# D Flip-Flop\n\n## Overview\nThe fundamental sequential storage element. On every rising edge of `clk`,\n`q` takes on whatever value `d` currently has. `rst` is a **synchronous**\nreset - it only takes effect on a clock edge, not immediately - which is\nthe more common style in synthesizable RTL.\n\nThis is the first example with a clock, and the first whose waveform is\ngenuinely interesting to look at over time rather than at a single instant.\n\n## Behavior\n- On the clock edge, if `rst` is high, `q` becomes 0.\n- Otherwise, on the clock edge, `q` takes the value `d` had just before\n  the edge.\n\n## Try it\nRun the simulation and open the **Waveform** panel - you'll see `q` change\nexactly one clock period *after* `d` changes, never in between. That\none-cycle delay is the whole point of a flip-flop.\n",
+      "metadata": {},
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "rtl1",
+      "type": "rtl",
+      "language": "verilog",
+      "content": "module d_ff (\n    input  wire clk,\n    input  wire rst,\n    input  wire d,\n    output reg  q\n);\n  always @(posedge clk) begin\n    if (rst) q <= 1'b0;\n    else     q <= d;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "tb1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    },
+    {
+      "id": "tb1",
+      "type": "testbench",
+      "language": "verilog",
+      "content": "module testbench;\n  reg clk, rst, d;\n  wire q;\n\n  d_ff dut (.clk(clk), .rst(rst), .d(d), .q(q));\n\n  always #5 clk = ~clk;\n\n  initial begin\n    $dumpfile(\"wave.vcd\");\n    $dumpvars(0, testbench);\n\n    clk = 0; rst = 1; d = 0;\n    @(posedge clk); #1; $display(\"t=%0t rst=%b d=%b -> q=%b\", $time, rst, d, q);\n\n    rst = 0; d = 1;\n    @(posedge clk); #1; $display(\"t=%0t rst=%b d=%b -> q=%b (should now be 1)\", $time, rst, d, q);\n\n    d = 0;\n    @(posedge clk); #1; $display(\"t=%0t rst=%b d=%b -> q=%b (should now be 0)\", $time, rst, d, q);\n\n    d = 1;\n    @(posedge clk); #1; $display(\"t=%0t rst=%b d=%b -> q=%b (should now be 1)\", $time, rst, d, q);\n\n    rst = 1;\n    @(posedge clk); #1; $display(\"t=%0t rst=%b d=%b -> q=%b (reset should force 0)\", $time, rst, d, q);\n    if (q !== 1'b0) $display(\"MISMATCH: reset should force q to 0\");\n\n    #10 $finish;\n  end\nendmodule\n",
+      "metadata": {
+        "linkedCellId": "rtl1"
+      },
+      "executionState": {
+        "status": "idle"
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.log
+
+# Python / backend
+backend/venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/.pytest_cache/
+backend/data/
+*.pyc
+
+# Simulation workspaces / artifacts (added from M5 onward)
+backend/workspaces/
+*.vcd
+*.vvp
+*.out
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
